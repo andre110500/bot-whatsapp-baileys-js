@@ -9,6 +9,7 @@ const { getMessageBody, getMessageSummary } = require('../utils/messages');
 const { getContactInfo } = require('../store');
 const { shouldIgnoreBasicMessage } = require('../filters');
 const { reproducirAlarma } = require('../alarm');
+const { getTransferSurchargePercent } = require('../utils/transferSurcharge');
 const telegram = require('../../telegram');
 const { isBusinessHours, minutesUntilOpen, getScheduleForDate, isOverridden } = require('../../config/schedule');
 const { WELCOME_MESSAGE } = require('../../config/messages');
@@ -109,7 +110,8 @@ async function handleIncomingMessage(message, upsertType, reqId = null) {
                 async () => {
                     await withTimeout(state.sock.sendMessage(userId, { text: 'latentacion.ar' }, { quoted: message }), 20000, 'sendAlias1');
                     await withTimeout(state.sock.sendMessage(userId, { text: 'a nombre de carito llerena' }), 20000, 'sendAlias2');
-                    await withTimeout(state.sock.sendMessage(userId, { text: 'Aviso: pagando por este medio se cobra un 5% extra 🙏' }), 20000, 'sendAlias3');
+                    const surchargePercent = await getTransferSurchargePercent();
+                    await withTimeout(state.sock.sendMessage(userId, { text: `Aviso: pagando por este medio se cobra ${surchargePercent}% extra 🙏` }), 20000, 'sendAlias3');
                 },
                 logId
             );
