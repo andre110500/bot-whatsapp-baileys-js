@@ -15,9 +15,8 @@
   "engines": {
     "node": ">=20.0.0"
   },
-  "devDependencies": {},
   "dependencies": {
-    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "@whiskeysockets/baileys": "^7.0.2",
     "pino": "^9.6.0",
     "qrcode-terminal": "^0.12.0"
   }

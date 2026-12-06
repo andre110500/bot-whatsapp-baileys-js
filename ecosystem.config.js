@@ -24,6 +24,11 @@ module.exports = {
       autorestart: true,
       max_restarts: 10,
       restart_delay: 3000,
+      // Watchdog "de mantenimiento": la conexión de Baileys puede quedar muda
+      // (proceso vivo, socket sin recibir mensajes) sin emitir desconexión, y
+      // PM2 no puede detectar eso. Un reinicio programado cada 6 horas renueva
+      // la sesión y corta esos estados a medias.
+      cron_restart: '0 */6 * * *',
       // Da hasta 10s para que el aviso de apagado salga por Telegram antes
       // de que PM2 lo mate con SIGKILL (default 1.6s, muy corto).
       kill_timeout: 10000,

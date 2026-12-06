@@ -257,7 +257,10 @@ async function connect() {
             // celular sigue avisando con sonido.
             markOnlineOnConnect: false,
             syncFullHistory: false,
-            generateHighQualityLinkPreview: false
+            generateHighQualityLinkPreview: false,
+            // Los estados (status@broadcast) no le sirven al bot: se ackean
+            // pero no se desencriptan ni procesan (menos CPU y sesión).
+            shouldIgnoreJid: (jid) => jid === 'status@broadcast'
         });
 
         // Registra cada mensaje que envía el propio bot para poder distinguir,
