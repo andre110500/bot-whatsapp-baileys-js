@@ -6,7 +6,7 @@ const { isBusinessHours } = require('../../config/schedule');
 const { isTestMode, welcomeAlertTimeoutMs } = require('../../config/index');
 const { CONVERSATION_TIMEOUT, lastConversationReplyTime } = require('../conversation');
 const { loadLastMessages, getContactInfo } = require('../store');
-const { getMessageSummary } = require('../utils/messages');
+const { getMessageSummary, getMessageTimestampSeconds } = require('../utils/messages');
 const { withTimeout, delay } = require('../utils/promises');
 const { downloadBuffer } = require('../utils/http');
 const { serializeError } = require('../utils/errors');
@@ -120,12 +120,17 @@ async function shouldIgnoreWelcomeMessage(userId, message, chat, reqId = null) {
             // Buscamos si hay algún mensaje reciente nuestro (del bot o enviado por la app manualmente)
             for (let i = lastMessages.length - 1; i >= 0; i--) {
                 const recentMsg = lastMessages[i];
-                if (!recentMsg || recentMsg.messageTimestamp === undefined) continue;
+                if (!recentMsg) continue;
 
                 try {
+                    // messageTimestamp puede venir como Long { low, high } (p.ej.
+                    // en ecos de mensajes propios): Number(Long) da NaN y el
+                    // mensaje se salteaba, rompiendo la detección de conversación.
+                    const msgTimeSec = getMessageTimestampSeconds(recentMsg.messageTimestamp);
+                    if (!Number.isFinite(msgTimeSec) || msgTimeSec <= 0) continue;
                     const summaryObj = getMessageSummary(recentMsg) || { type: 'unknown', shortBody: 'unknown' };
                     const msgSummary = `[${(summaryObj.type || 'unknown').toUpperCase()}] ${summaryObj.shortBody || 'unknown'}`;
-                    const msgTimeMs = Number(recentMsg.messageTimestamp) * 1000;
+                    const msgTimeMs = msgTimeSec * 1000;
                     const timeSinceMsg = now - msgTimeMs;
                     const hoursSinceMsg = (timeSinceMsg / (1000 * 60 * 60)).toFixed(2);
 

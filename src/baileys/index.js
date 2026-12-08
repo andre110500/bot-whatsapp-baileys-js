@@ -12,7 +12,7 @@ const heartbeat = require('../heartbeat');
 const { withTimeout } = require('../utils/promises');
 const { AUTH_DIR, BAILEYS_LOG_LEVEL, isDisableAutoMute, isDisableOldMessageSync, isTestMode } = require('../../config/index');
 const { upsertChat, upsertContacts, upsertMessagesCache, deleteChat } = require('../store');
-const { lastConversationReplyTime, removeConversationReply } = require('../conversation');
+const { lastConversationReplyTime, removeConversationReply, loadConversationReplyTimes } = require('../conversation');
 const { resolveMuteChatIds, syncAutoMutedContacts, startAutoMuteContactsSync } = require('../auto-mute');
 const { handleIncomingMessage } = require('../handlers/incoming');
 const { handleOutgoingMessage } = require('../handlers/outgoing');
@@ -302,6 +302,12 @@ async function boot() {
     try {
         await clock.syncClock();
         clock.startAutoSync();
+        // El estado de conversación se cargó al requerir el módulo, ANTES de
+        // sincronizar el reloj: con la hora local atrasada, las respuestas
+        // recientes quedan como "futuras" y se descartan. Recargamos con la
+        // hora ya corregida para no perder la ventana de 4 horas justo en un
+        // reinicio (y no reenviar la bienvenida en medio de una conversación).
+        loadConversationReplyTimes();
         logClient.info('clock_synced', {
             offsetMs: clock.clockOffset(),
             serverTime: clock.nowDate().toISOString()

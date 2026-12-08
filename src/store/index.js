@@ -2,6 +2,7 @@
 // y helpers de lectura sobre el chat/contacto.
 const clock = require('../../clock');
 const logger = require('../../logger');
+const { getMessageTimestampSeconds } = require('../utils/messages');
 
 const logContact = logger.child('contact');
 
@@ -38,11 +39,12 @@ function loadLastMessages(jid, limit) {
     if (!map) return [];
     const arr = [];
     for (const m of map.values()) {
-        const ts = Number(m && m.messageTimestamp);
-        if (Number.isFinite(ts) && ts > 0) arr.push(m);
+        // messageTimestamp puede ser número, string o Long de Baileys.
+        const ts = getMessageTimestampSeconds(m && m.messageTimestamp);
+        if (Number.isFinite(ts) && ts > 0) arr.push({ m, ts });
     }
-    arr.sort((a, b) => Number(a.messageTimestamp) - Number(b.messageTimestamp));
-    return arr.slice(-limit);
+    arr.sort((a, b) => a.ts - b.ts);
+    return arr.slice(-limit).map((entry) => entry.m);
 }
 
 function getChatFromStore(jid) {

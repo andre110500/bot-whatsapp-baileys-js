@@ -88,6 +88,20 @@ check('loadLastMessages orden', () => {
     assert.strictEqual(last[0].key.id, '2');
 });
 
+// Baileys 7.x entrega los ecos de mensajes propios con messageTimestamp como
+// Long { low, high }: antes se descartaban y se perdía el historial.
+check('loadLastMessages con timestamp Long', () => {
+    const now = Math.floor(Date.now() / 1000);
+    const toLong = (n) => ({ low: n >>> 0, high: Math.floor(n / 4294967296), unsigned: true });
+    m.upsertMessagesCache([
+        { key: { remoteJid: 'y@s.whatsapp.net', id: '1', fromMe: true }, message: { conversation: 'eco viejo' }, messageTimestamp: toLong(now - 120) },
+        { key: { remoteJid: 'y@s.whatsapp.net', id: '2', fromMe: false }, message: { conversation: 'reciente' }, messageTimestamp: now - 60 },
+        { key: { remoteJid: 'y@s.whatsapp.net', id: '3', fromMe: true }, message: { conversation: 'eco nuevo' }, messageTimestamp: toLong(now - 30) }
+    ]);
+    const last = m.loadLastMessages('y@s.whatsapp.net', 3);
+    assert.deepStrictEqual(last.map((x) => x.key.id), ['1', '2', '3']);
+});
+
 // --- Expiración por sesión del override manual ---
 check('expiry cerrar temprano viernes', () => {
     // Viernes 2026-02-27, 21:00 (sesión 20:00 → 01:00): expira sábado 01:00.
