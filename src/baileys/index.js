@@ -239,6 +239,14 @@ function bindSocketEvents(saveCreds) {
             }
         });
     });
+
+    // Gestión de pedidos: módulo aislado en src/orders (se engancha acá y no
+    // toca nada más del bot).
+    try {
+        require('../orders').bindSocket(state.sock);
+    } catch (error) {
+        logClient.warn('orders_bind_error', { error: error.message });
+    }
 }
 
 async function connect() {
